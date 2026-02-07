@@ -411,6 +411,21 @@ app.get('/api/subscribers/export', authMiddleware, function(req, res) {
   }
 });
 
+});
+
+    // =============================================
+    // API TAGS
+    // =============================================
+    app.get('/api/tags', authMiddleware, function(req, res) {
+      try {
+        const subs = dbAll('SELECT tags FROM subscribers', []);
+        const allTags = new Set();
+        subs.forEach(s => {
+          try { JSON.parse(s.tags || '[]').forEach(t => allTags.add(t)); } catch(e) {}
+        });
+        res.json([...allTags].sort());
+      } catch(err) { res.status(500).json({ error: err.message }); }
+    
 // =============================================
 // API CAMPAIGNS (PROTETTE)
 // =============================================
@@ -465,20 +480,6 @@ app.get('/api/campaigns/:id', authMiddleware, function(req, res) {
           geoStats[key] = (geoStats[key] || 0) + 1;
         }
       } catch(e) {}
-    });
-
-    // =============================================
-    // API TAGS
-    // =============================================
-    app.get('/api/tags', authMiddleware, function(req, res) {
-      try {
-        const subs = dbAll('SELECT tags FROM subscribers', []);
-        const allTags = new Set();
-        subs.forEach(s => {
-          try { JSON.parse(s.tags || '[]').forEach(t => allTags.add(t)); } catch(e) {}
-        });
-        res.json([...allTags].sort());
-      } catch(err) { res.status(500).json({ error: err.message }); }
     });
 
     // NUOVO: Device/Browser stats per aperture
@@ -585,7 +586,7 @@ app.delete('/api/campaigns/:id', authMiddleware, function(req, res) {
   try {
     dbRun('DELETE FROM email_queue WHERE campaign_id = ?', [req.params.id]);
     dbRun('DELETE FROM campaign_events WHERE campaign_id = ?', [req.params.id]);
-    dbRun('DELETE FROM campaigns WHERE campaign_id = ?', [req.params.id]);
+    dbRun('DELETE FROM campaigns WHERE id = ?', [req.params.id]);
     res.json({ success: true });
   } catch(err) {
     res.status(500).json({ error: err.message });
